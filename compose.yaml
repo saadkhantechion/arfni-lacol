@@ -1,0 +1,10 @@
+name: arfni-lacol
+include:
+  - services/postgres/compose.yaml
+  - services/mongo/compose.yaml
+  - services/redis/compose.yaml
+  - services/s3/compose.yaml
+
+networks:
+  default:
+    driver: bridge
