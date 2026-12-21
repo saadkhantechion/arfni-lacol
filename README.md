@@ -6,7 +6,7 @@ No Kubernetes resources are needed.
 
 | Profile | Services | Start | Verify |
 | --- | --- | --- | --- |
-| core (default) | PostgreSQL with pgvector, MongoDB, Redis, RustFS | `make up` | `make test` |
+| core (default) | PostgreSQL with pgvector, MongoDB, Redis, Floci | `make up` | `make test` |
 | data | Kafka, Spark master and worker | `make up PROFILE=data` | `make test-data` |
 | aws | Floci for local AWS development | `make up PROFILE=aws` | `make test-aws` |
 
@@ -40,11 +40,10 @@ are loopback only. The table shows defaults.
 | postgres | 5432 | postgres:5432 | POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB |
 | mongo | 27017 | mongo:27017 | MONGO_INITDB_ROOT_USERNAME and MONGO_INITDB_ROOT_PASSWORD with authSource=admin |
 | redis | 6379 | redis:6379 | REDIS_PASSWORD |
-| s3 | 9000 | s3:9000 | RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY |
-| s3 console | 9001 | s3:9001 | Same RustFS credentials |
+| floci | 4566 | floci:4566 | Use test for both AWS keys and us-east-1 for the region |
 
-Open the [RustFS console](http://127.0.0.1:9001). Configure S3 clients for
-http://127.0.0.1:9000 with path-style addressing, us-east-1 and Signature V4.
+Use http://127.0.0.1:4566 for S3 with path-style addressing. The core and
+aws profiles share one Floci instance and the same buckets.
 
 ## Operations
 
@@ -62,13 +61,14 @@ make down              # remove ALL profiles and network, keep volumes
 
 Profiles select which services to start. Already running services stay up.
 `make stop` stops core only. Use `make stop PROFILE=data` or
-`make stop PROFILE=aws` for the optional groups.
+`make stop PROFILE=aws` to stop the data services or Floci respectively. Stopping Floci also stops core S3 access.
 
-To start or stop all eight containers together, run the corresponding command.
+To start or stop all seven containers together, run the corresponding command.
 
 ```sh
-docker compose --profile core --profile data --profile aws up -d --wait
-docker compose --profile core --profile data --profile aws stop
+docker compose --profile core --profile data up -d --wait
+make test-all
+docker compose --profile core --profile data stop
 ```
 
 Tests use a random probe name
@@ -80,7 +80,7 @@ Each service owns its named volumes and image tag in
 Avoid `docker compose --profile core down -v` unless intentionally erasing data.
 Before upgrades, back up the data and check migration requirements. Update
 the relevant image tag, then run `make config`, `make pull`, `make up` and
-`make test`. For startup failures check `make ps` and `make logs SERVICE=s3`
+`make test`. For startup failures check `make ps` and `make logs SERVICE=floci`
 (substitute the affected service). The root compose.yaml includes each module.
 
 ## Phase 2 · Kafka and Spark
@@ -132,4 +132,4 @@ Use `make test` for core and `make test-data` for Kafka and Spark.
 
 Run `make up PROFILE=aws` and `make test-aws`. See the
 [Floci setup and CLI examples](services/floci/README.md) for S3, Kinesis,
-SQS, SNS and DynamoDB. RustFS and Floci have separate storage and endpoints.
+SQS, SNS and DynamoDB. The core test covers S3. The AWS test covers all five APIs.

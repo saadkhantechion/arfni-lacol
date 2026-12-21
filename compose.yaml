@@ -3,7 +3,6 @@ include:
   - services/postgres/compose.yaml
   - services/mongo/compose.yaml
   - services/redis/compose.yaml
-  - services/s3/compose.yaml
   - services/kafka/compose.yaml
   - services/spark/compose.yaml
   - services/floci/compose.yaml

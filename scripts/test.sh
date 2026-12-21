@@ -10,17 +10,15 @@ mongo() {
 redis() {
   run redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli -h redis --raw "$@"' sh "$@"
 }
-s3() {
-  run s3 sh -c 'exec curl -fsS --aws-sigv4 aws:amz:us-east-1:s3 -u "$RUSTFS_ACCESS_KEY:$RUSTFS_SECRET_KEY" "$@"' sh "$@"
-}
+s3() { docker compose --profile aws-tools run --rm -T aws-cli s3 "$@"; }
 id=probe$(openssl rand -hex 8)
-bucket=http://s3:9000/$id
+bucket=s3://$id
 echo "Writing $id"
 pg "CREATE TABLE $id (v vector(2)); INSERT INTO $id VALUES ('[3,4]')"
 mongo "db.getSiblingDB('test').$id.insertOne({value:42})" >/dev/null
 [ "$(redis SET "$id" 42)" = OK ]
-s3 -X PUT "$bucket"
-s3 -X PUT --data-binary 42 "$bucket/value"
+s3 mb "$bucket"
+printf 42 | s3 cp - "$bucket/value"
 if [ "${RECREATE:-0}" = 1 ]; then
   docker compose --profile core up -d --force-recreate --wait --wait-timeout 150
 fi
@@ -33,7 +31,7 @@ echo 'MongoDB document passed'
 [ "$(redis GET "$id")" = 42 ]
 redis DEL "$id" >/dev/null
 echo 'Redis key passed'
-[ "$(s3 "$bucket/value")" = 42 ]
-s3 -X DELETE "$bucket/value"
-s3 -X DELETE "$bucket"
+[ "$(s3 cp "$bucket/value" -)" = 42 ]
+s3 rm "$bucket/value"
+s3 rb "$bucket"
 echo 'S3 signed object request passed'

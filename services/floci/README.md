@@ -1,6 +1,6 @@
 # Local AWS development with Floci
 
-Run from the repository root. The aws profile starts one Floci 2.7.0
+Run from the repository root. The core and aws profiles share one Floci 2.7.0
 container. The CLI runs in a disposable container using dummy credentials.
 It needs no local AWS installation, account or mounted AWS configuration.
 
@@ -38,7 +38,6 @@ path-style addressing. If port 4566 is busy, set FLOCI_PORT in the root .env,
 rerun make up PROFILE=aws and update the host URL. The internal port stays fixed.
 Check health with `curl http://127.0.0.1:4566/_localstack/health`.
 
-The floci_data volume stores emulator state under /app/data. RustFS on
-port 9000 has independent buckets. Keep real credentials and sensitive data
+The floci_data volume stores emulator state under /app/data. Keep real credentials and sensitive data
 out of this emulator. No Docker socket is mounted. Features that launch
 additional containers are outside this setup.

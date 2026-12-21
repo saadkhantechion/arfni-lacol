@@ -30,7 +30,8 @@ test-spark: init
 	@sh scripts/test-spark.sh
 test-data: test-kafka test-spark
 
-.PHONY: aws test-aws
+.PHONY: aws test-aws test-all
+test-all: test test-data test-aws
 aws: init
 	docker compose --profile aws-tools run --rm -T aws-cli $(ARGS)
 test-aws: init

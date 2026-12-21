@@ -1,7 +1,7 @@
 services:
   floci:
     image: floci/floci:2.7.0
-    profiles: [aws, floci]
+    profiles: [core, aws, floci]
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FLOCI_PORT:-4566}:4566"
