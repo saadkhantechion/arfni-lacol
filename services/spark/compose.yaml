@@ -1,0 +1,44 @@
+x-spark: &spark
+  image: apache/spark:4.0.1
+  profiles: [spark, data]
+  restart: unless-stopped
+
+services:
+  spark-master:
+    <<: *spark
+    command: [/opt/spark/bin/spark-class, org.apache.spark.deploy.master.Master, --host, spark-master, --port, "7077", --webui-port, "8080"]
+    ports:
+      - "127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/json/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  spark-worker:
+    <<: *spark
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    environment:
+      SPARK_WORKER_CORES: "${SPARK_WORKER_CORES:-2}"
+      SPARK_WORKER_MEMORY: "${SPARK_WORKER_MEMORY:-2g}"
+      SPARK_WORKER_DIR: /opt/spark/work-dir
+      SPARK_WORKER_OPTS: -Dspark.worker.cleanup.enabled=true
+    command: [/opt/spark/bin/spark-class, org.apache.spark.deploy.worker.Worker, --host, spark-worker, --webui-port, "8081", "spark://spark-master:7077"]
+    volumes:
+      - spark_work:/opt/spark/work-dir
+    ports:
+      - "127.0.0.1:${SPARK_WORKER_UI_PORT:-8081}:8081"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://localhost:8081/json/ >/dev/null &&
+          curl -fsS http://spark-master:8080/json/ | grep -Eq '"aliveworkers"[[:space:]]*:[[:space:]]*[1-9]'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  spark_work:

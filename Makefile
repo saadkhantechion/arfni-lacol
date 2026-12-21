@@ -22,3 +22,16 @@ logs: init
 	$(DC) logs --tail 100 -f $(SERVICE)
 test: init
 	@sh scripts/test.sh
+
+.PHONY: test-kafka test-spark test-data
+test-kafka: init
+	@sh scripts/test-kafka.sh
+test-spark: init
+	@sh scripts/test-spark.sh
+test-data: test-kafka test-spark
+
+.PHONY: aws test-aws
+aws: init
+	docker compose --profile aws-tools run --rm -T aws-cli $(ARGS)
+test-aws: init
+	docker compose --profile aws-tools run --rm -T --entrypoint /bin/sh aws-cli -s < services/floci/test.sh
